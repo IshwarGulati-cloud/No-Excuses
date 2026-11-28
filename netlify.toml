@@ -1,0 +1,31 @@
+[build]
+  publish = "."
+
+[[redirects]]
+  from = "/"
+  to = "/bouquet.html"
+  status = 200
+
+[[redirects]]
+  from = "/serve.js"
+  to = "/bouquet.html"
+  status = 404
+
+[[redirects]]
+  from = "/flower.js"
+  to = "/bouquet.html"
+  status = 404
+
+[[redirects]]
+  from = "/bouquet.js"
+  to = "/bouquet.html"
+  status = 404
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:;"

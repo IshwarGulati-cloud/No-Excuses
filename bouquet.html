@@ -1,130 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Custom Bouquet Point-Lines</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Patrick+Hand&display=swap">
 <style>
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  #bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:8px;background:rgba(15,15,15,.78);padding:8px 12px;border-radius:999px;border:1px solid #333}
-  #bar input{width:340px;background:transparent;border:none;color:#fff;outline:none;font-size:13px}
-  #bar button{background:#222;color:#eee;border:1px solid #444;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#eee}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+  #menu{position:fixed;top:14px;left:14px;z-index:3;width:300px;max-width:calc(100vw - 28px);background:rgba(16,16,18,.84);backdrop-filter:blur(8px);border:1px solid #333;border-radius:14px;padding:12px;font-size:13px;box-sizing:border-box}
+  #menu.min form{display:none} #menu.min{width:auto;padding:6px 12px}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  #toggleMenu{background:none;border:none;color:#bbb;cursor:pointer;font-size:12px;padding:0}
+  form{display:flex;flex-direction:column;gap:9px;margin-top:10px}
+  input[type=text],select{background:#111;border:1px solid #383838;border-radius:8px;color:#fff;padding:7px 9px;font-size:12px;outline:none}
+  .row{display:flex;justify-content:space-between;align-items:center}
+  .switch{position:relative;width:38px;height:20px;display:inline-block}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#333;border-radius:999px;cursor:pointer;transition:.2s}
+  .slider:before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  input:checked+.slider{background:#c85a7c}
+  input:checked+.slider:before{transform:translateX(18px)}
+  #noteBox{display:none;flex-direction:column;gap:7px}
+  #wrapStyle{font-size:11px;color:#aaa}
+  .btns{display:flex;gap:8px}
+  .btns button{flex:1;border:none;border-radius:8px;padding:8px;font-weight:600;cursor:pointer;font-size:12px}
+  button[type=submit]{background:#c85a7c;color:#fff}
+  #shareBtn{background:#26262a;color:#eee;border:1px solid #444 !important}
+  #noteHit{display:none;position:fixed;z-index:2;width:90px;height:56px;transform:translate(-50%,-50%);cursor:pointer;border-radius:8px;border:1px dashed rgba(255,244,220,.35);background:rgba(255,244,220,.04)}
+  #noteHit::after{content:"Tap note";position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:rgba(255,244,220,.75);white-space:nowrap}
+  #noteModal{display:none;position:fixed;inset:0;z-index:5;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:20px}
+  .cardBox{position:relative;max-width:340px;width:100%;background:#faf4e8;color:#2c221e;border-radius:10px;padding:26px 22px;box-shadow:0 16px 40px rgba(0,0,0,.6);text-align:center}
+  #notePaper{font-size:25px;line-height:1.35;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;max-width:100%}
+  #closeNote{position:absolute;top:8px;right:10px;background:none;border:none;font-size:18px;color:#776;cursor:pointer}
 </style>
 </head>
 <body>
-<form id="bar"><input id="q" placeholder="Type flowers (e.g. sunflower, 4 red rose, 2 pink tulip, babys breath)"><button>Build</button></form>
+<div id="menu">
+  <div class="head"><strong>Bouquet Designer</strong><button type="button" id="toggleMenu">Menu</button></div>
+  <form id="menuForm">
+    <input type="text" id="q" placeholder="e.g. sunflower, 4 red rose, 2 pink tulip, babys breath">
+    <div class="row"><span>Wrapping Paper <small id="wrapStyle"></small></span><label class="switch"><input type="checkbox" id="wrapToggle"><span class="slider"></span></label></div>
+    <div class="row"><span>Gift Note</span><label class="switch"><input type="checkbox" id="noteToggle"><span class="slider"></span></label></div>
+    <div id="noteBox">
+      <input type="text" id="noteText" maxlength="70" placeholder="Write a note (max 70 chars)...">
+      <select id="noteFont"><option value="jojoba">Jojoba</option><option value="patrick">Patrick Hand</option></select>
+    </div>
+    <div class="btns"><button type="submit">Build Bouquet</button><button type="button" id="shareBtn">Share Bouquet</button></div>
+  </form>
+</div>
+<div id="noteHit" title="Tap to read note"></div>
+<div id="noteModal"><div class="cardBox"><button type="button" id="closeNote">&times;</button><div id="notePaper"></div></div></div>
 <canvas id="gl"></canvas>
 <script src="engine.js"></script><script src="catalog.js"></script>
-<script>
-const BUILDERS = {
-  'sunflower': { tier: 0, L: 1.02, rf: 1.04, fn: (c, a, L) => addSunflowerBloom(c, a, L) },
-  'lily': { tier: 0, L: 0.96, rf: 0.88, fn: (c, a, L) => addLilyBloom(c, a, L) },
-  'gerbera': { tier: 0, L: 0.90, rf: 0.95, fn: (c, a, L, i) => addGerbera(c, a, L, PAL.gerbera[i % PAL.gerbera.length]) },
-  'orchid': { tier: 0, L: 0.88, rf: 0.86, fn: (c, a, L) => addOrchidBloom(c, a, L, PAL.pinkOrchid) },
-  'royal-navy-blue-orchid': { tier: 0, L: 0.88, rf: 0.86, fn: (c, a, L) => addOrchidBloom(c, a, L, PAL.navyOrchid) },
-  'red-rose': { tier: 1, L: 0.82, rf: 0.72, fn: (c, a, L) => addRoseBloom(c, a, L, PAL.redRose, 4) },
-  'white-rose': { tier: 1, L: 0.82, rf: 0.72, fn: (c, a, L) => addRoseBloom(c, a, L, PAL.whiteRose, 4) },
-  'pink-rose': { tier: 1, L: 0.82, rf: 0.72, fn: (c, a, L) => addRoseBloom(c, a, L, PAL.pinkRose, 4) },
-  'pink-tulip': { tier: 1, L: 0.86, rf: 0.52, fn: (c, a, L) => addTulip(c, a, L, PAL.pinkTulip) },
-  'white-tulip': { tier: 1, L: 0.86, rf: 0.52, fn: (c, a, L) => addTulip(c, a, L, PAL.whiteTulip) },
-  'babys-breath': { tier: 2, L: 1.05, rf: 0.45, fn: (c, a, L) => addBabysBreath(c, a, L) },
-  'solidago': { tier: 2, L: 1.05, rf: 0.45, fn: (c, a, L) => addSolidago(c, a, L) },
-};
-const ALIAS = {
-  lilies: 'lily', sunflowers: 'sunflower', gerberas: 'gerbera', 'mixed-gerberas': 'gerbera',
-  orchids: 'orchid', 'navy-blue-orchid': 'royal-navy-blue-orchid', 'blue-orchid': 'royal-navy-blue-orchid',
-  'red-roses': 'red-rose', 'white-roses': 'white-rose', 'pink-roses': 'pink-rose',
-  'pink-tulips': 'pink-tulip', 'white-tulips': 'white-tulip', "baby's-breath": 'babys-breath',
-};
-
-function parseQuery(raw) {
-  const list = [];
-  for (const part of raw.split(/[,+]+/)) {
-    const m = part.trim().toLowerCase().match(/^(?:(\d+)\s+)?(.+?)(?::(\d+))?$/);
-    if (!m) continue;
-    const count = Math.min(12, Math.max(1, +(m[1] || m[3] || 1)));
-    let slug = m[2].trim().replace(/['"]/g, '').replace(/\s+/g, '-');
-    slug = ALIAS[slug] || slug;
-    if (BUILDERS[slug]) for (let i = 0; i < count; i++) list.push({ slug, ...BUILDERS[slug] });
-  }
-  return list;
-}
-
-const params = new URLSearchParams(location.search);
-const raw = params.get('flowers') || '';
-document.getElementById('q').value = raw.replace(/:/g, ' x').replace(/-/g, ' ');
-document.getElementById('bar').onsubmit = e => {
-  e.preventDefault();
-  location.search = '?flowers=' + encodeURIComponent(document.getElementById('q').value);
-};
-
-const items = parseQuery(raw);
-if (items.length) {
-  document.getElementById('bar').style.display = 'none';
-  const GA = Math.PI * (3 - Math.sqrt(5)), y0 = 0.25;
-  const main = items.filter(it => it.tier < 2), fill = items.filter(it => it.tier === 2);
-  main.sort((a, b) => a.tier - b.tier);
-  const scale = clamp(1.12 / Math.pow(Math.max(1, main.length), 0.26), 0.54, 1.02);
-
-  // Initial spiral placement + gravity-assisted tight circle packing
-  const nodes = [];
-  main.forEach((it, i) => {
-    const L = it.L * scale * rnd(0.95, 1.04), rad = L * it.rf;
-    const th = i * GA, r = i === 0 ? 0 : 0.45 * Math.sqrt(i);
-    nodes.push({ it, L, rad, x: r * Math.cos(th), y: y0 + r * Math.sin(th) * 0.88 });
-  });
-
-  for (let step = 0; step < 120; step++) {
-    for (let i = 1; i < nodes.length; i++) {
-      nodes[i].x += (0 - nodes[i].x) * 0.04;
-      nodes[i].y += (y0 - nodes[i].y) * 0.04;
-    }
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        const a = nodes[i], b = nodes[j];
-        let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
-        const minD = (a.rad + b.rad) * 0.90;
-        if (d < minD) {
-          const push = (minD - d) * 0.52;
-          dx /= d; dy /= d;
-          const wa = i === 0 ? 0.15 : 0.5, wb = 1 - wa;
-          a.x -= dx * push * wa; a.y -= dy * push * wa;
-          b.x += dx * push * wb; b.y += dy * push * wb;
-        }
-      }
-    }
-  }
-
-  let maxR = 1.1;
-  nodes.forEach((n, i) => {
-    const d = Math.hypot(n.x, n.y - y0);
-    maxR = Math.max(maxR, d + n.rad);
-    const z = 0.44 - 0.12 * d * d + (n.it.tier === 0 ? 0.12 : 0);
-    const c = [n.x, n.y, z];
-    const ax = norm([n.x * 0.36, (n.y - y0 + 0.12) * 0.36, 1]);
-    const neck = [-0.06 + n.x * 0.07, -2.55, -0.35 + rnd(-0.04, 0.04)];
-    addStem(c, [n.x * 0.42, n.y - 0.95, z - 0.4], neck, 0.026 * scale, 2200);
-    n.it.fn(c, ax, n.L, i);
-  });
-
-  // Tuck fillers into outer rim & upper gaps close to the bouquet dome
-  fill.forEach((it, i) => {
-    const th = i * TAU / Math.max(1, fill.length) + 0.35;
-    const r = maxR * (i % 2 === 0 ? 0.68 : 0.56);
-    const c = [r * Math.cos(th), y0 + r * Math.sin(th) * 0.86, 0.04];
-    const ax = norm([c[0] * 0.55, (c[1] - y0 + 0.1) * 0.55, 0.9]);
-    addStem(c, [c[0] * 0.42, c[1] - 0.9, -0.35], [c[0] * 0.07, -2.55, -0.35], 0.018, 1800);
-    it.fn(c, ax, it.L * scale, i);
-  });
-
-  // Lush inner & collar greenery to fill crevices between blooms
-  for (let i = 0; i < 10; i++) {
-    const a = i * TAU / 10 + 0.2, r = maxR * (i % 2 ? 0.52 : 0.34);
-    addLeaf([Math.cos(a) * r, y0 - 0.55 + Math.sin(a) * r * 0.55, -0.22], [Math.cos(a) * 0.6, 0.55, 0.5], a, 0.95 * scale, 0.27 * scale, 3600);
-  }
-  buildConnections(3200, 0.15, 0.60);
-  startWebGL({ zoom: clamp(1.85 / maxR, 0.52, 0.98), yOff: 0.15 });
-}
-</script>
+<script src="bouquet/wrap.js"></script><script src="bouquet/layout.js"></script><script src="bouquet/ui.js"></script>
 </body>
 </html>

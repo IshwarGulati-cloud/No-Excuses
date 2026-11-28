@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Custom Bouquet Point-Lines</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  #bar{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2;display:flex;gap:8px;background:rgba(15,15,15,.78);padding:8px 12px;border-radius:999px;border:1px solid #333}
+  #bar input{width:340px;background:transparent;border:none;color:#fff;outline:none;font-size:13px}
+  #bar button{background:#222;color:#eee;border:1px solid #444;border-radius:999px;padding:4px 12px;cursor:pointer;font-size:12px}
+</style>
+</head>
+<body>
+<form id="bar"><input id="q" placeholder="Type flowers (e.g. sunflower, 4 red rose, 2 pink tulip, babys breath)"><button>Build</button></form>
+<canvas id="gl"></canvas>
+<script src="engine.js"></script><script src="catalog.js"></script>
+<script>
+const BUILDERS = {
+  'sunflower': { tier: 0, L: 1.05, fn: (c, a, L) => addSunflowerBloom(c, a, L) },
+  'lily': { tier: 0, L: 0.95, fn: (c, a, L) => addLilyBloom(c, a, L) },
+  'gerbera': { tier: 0, L: 0.85, fn: (c, a, L, i) => addGerbera(c, a, L, PAL.gerbera[i % PAL.gerbera.length]) },
+  'orchid': { tier: 0, L: 0.84, fn: (c, a, L) => addOrchidBloom(c, a, L, PAL.pinkOrchid) },
+  'royal-navy-blue-orchid': { tier: 0, L: 0.84, fn: (c, a, L) => addOrchidBloom(c, a, L, PAL.navyOrchid) },
+  'red-rose': { tier: 1, L: 0.78, fn: (c, a, L) => addRoseBloom(c, a, L, PAL.redRose, 4) },
+  'white-rose': { tier: 1, L: 0.78, fn: (c, a, L) => addRoseBloom(c, a, L, PAL.whiteRose, 4) },
+  'pink-rose': { tier: 1, L: 0.78, fn: (c, a, L) => addRoseBloom(c, a, L, PAL.pinkRose, 4) },
+  'pink-tulip': { tier: 1, L: 0.82, fn: (c, a, L) => addTulip(c, a, L, PAL.pinkTulip) },
+  'white-tulip': { tier: 1, L: 0.82, fn: (c, a, L) => addTulip(c, a, L, PAL.whiteTulip) },
+  'babys-breath': { tier: 2, L: 1.15, fn: (c, a, L) => addBabysBreath(c, a, L) },
+  'solidago': { tier: 2, L: 1.15, fn: (c, a, L) => addSolidago(c, a, L) },
+};
+const ALIAS = {
+  lilies: 'lily', sunflowers: 'sunflower', gerberas: 'gerbera', 'mixed-gerberas': 'gerbera',
+  orchids: 'orchid', 'navy-blue-orchid': 'royal-navy-blue-orchid', 'blue-orchid': 'royal-navy-blue-orchid',
+  'red-roses': 'red-rose', 'white-roses': 'white-rose', 'pink-roses': 'pink-rose',
+  'pink-tulips': 'pink-tulip', 'white-tulips': 'white-tulip', "baby's-breath": 'babys-breath',
+};
+
+function parseQuery(raw) {
+  const list = [];
+  for (const part of raw.split(/[,+]+/)) {
+    const m = part.trim().toLowerCase().match(/^(?:(\d+)\s+)?(.+?)(?::(\d+))?$/);
+    if (!m) continue;
+    const count = Math.min(12, Math.max(1, +(m[1] || m[3] || 1)));
+    let slug = m[2].trim().replace(/['"]/g, '').replace(/\s+/g, '-');
+    slug = ALIAS[slug] || slug;
+    if (BUILDERS[slug]) for (let i = 0; i < count; i++) list.push({ slug, ...BUILDERS[slug] });
+  }
+  return list;
+}
+
+const params = new URLSearchParams(location.search);
+const raw = params.get('flowers') || '';
+document.getElementById('q').value = raw.replace(/:/g, ' x').replace(/-/g, ' ');
+document.getElementById('bar').onsubmit = e => {
+  e.preventDefault();
+  location.search = '?flowers=' + encodeURIComponent(document.getElementById('q').value);
+};
+
+const items = parseQuery(raw);
+if (items.length) {
+  document.getElementById('bar').style.display = 'none';
+  const root = [0.05, -2.55, -0.35], GA = Math.PI * (3 - Math.sqrt(5));
+  const tiers = [[], [], []];
+  items.forEach(it => tiers[it.tier].push(it));
+  const place = (arr, rMin, rMax, yOff, zBase, tilt) => arr.forEach((it, i) => {
+    const t = arr.length === 1 ? 0 : (i + 0.5) / arr.length;
+    const r = rMin + (rMax - rMin) * Math.sqrt(t), th = i * GA + it.tier * 1.1;
+    const c = [r * Math.cos(th), yOff + r * Math.sin(th) * 0.85, zBase - 0.25 * t];
+    const ax = norm([c[0] * tilt, (c[1] - yOff + 0.25) * tilt, 1]);
+    addStem(c, [c[0] * 0.35, c[1] - 0.9, -0.25], root, it.tier === 2 ? 0.018 : 0.028, 2200);
+    it.fn(c, ax, it.L * rnd(0.92, 1.08), i);
+  });
+  place(tiers[0], 0.0, 0.55, 0.28, 0.36, 0.55);
+  place(tiers[1], 0.55, 1.18, 0.22, 0.20, 0.72);
+  place(tiers[2], 0.95, 1.45, 0.15, 0.02, 0.85);
+  for (let i = 0; i < 6; i++) {
+    const a = i * TAU / 6 + 0.3;
+    addLeaf([Math.cos(a) * 0.55, -0.85 + Math.sin(a) * 0.25, -0.22], [Math.cos(a) * 0.65, 0.55, 0.45], a, 0.92, 0.26, 4200);
+  }
+  buildConnections(5800);
+  startWebGL({ zoom: 0.88, yOff: 0.16 });
+}
+</script>
+</body>
+</html>

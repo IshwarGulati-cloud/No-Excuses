@@ -3,6 +3,8 @@
 > Build a bouquet or admire a single bloom, then send the link before your excuse becomes a family story.
 **No Excuses** is an interactive, browser-based flower experience built with vanilla JavaScript and WebGL. It lets you compose dramatic custom bouquets, add wrapping and a gift note, and share the result through a simple URL. Roses, tulips, orchids, sunflowers, lilies, gerberas, baby's breath, and solidago are rendered as point-based 3D blooms—no modeling software, no backend, and absolutely no “I was busy” accepted.
 ![The short version: pick flowers, add a note, share the bouquet](https://img.shields.io/badge/No-Excuses-c85a7c)
+>
+> https://noexucses.netlify.app/
 ## Why “No Excuses”?
 The project takes romantic gifting and replaces indecision with satirical urgency:
 - There is always a flower for the occasion.

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunflower Point-Lines</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<script src="engine.js"></script>
+<script>
+const C = {
+  gold: [0.99, 0.78, 0.06], saffron: [0.95, 0.52, 0.04], lemon: [1.0, 0.92, 0.28],
+  back: [0.76, 0.56, 0.08], dark: [0.16, 0.08, 0.03], amber: [0.55, 0.30, 0.04], olive: [0.42, 0.48, 0.12],
+};
+const rayCol = (u, v, av, front) => {
+  if (!front) return mix3(C.back, C.gold, smooth(0.4, 1, u) * 0.6);
+  let c = mix3(C.saffron, C.gold, smooth(0.05, 0.45, u));
+  c = mix3(c, C.lemon, smooth(0.65, 1.0, u) * 0.65);
+  return av < 0.15 ? mix3(c, C.saffron, 0.25) : c;
+};
+function addSunflower(center, axis, L) {
+  const fr = frame(center, axis), discR = L * 0.36;
+  const GA = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < 14000; i++) {
+    const t = Math.sqrt(rand()), th = i * GA + rnd(-0.08, 0.08), r = discR * t;
+    const z = (1 - t * t) * 0.14 * L + 0.025 * L * Math.sin(t * 28);
+    const p = fr.pt([r * Math.cos(th), r * Math.sin(th), z]);
+    let c = t < 0.45 ? mix3(C.dark, C.amber, t / 0.45) : mix3(C.amber, C.olive, (t - 0.45) / 0.55);
+    if (t > 0.72 && rand() < 0.28) c = mix3(c, C.gold, 0.8);
+    const sh = (0.45 + 0.75 * (1 - t * 0.35)) * rnd(0.8, 1.2);
+    put(PTS, p, c.map(x => Math.min(1, x * sh)), [0, 0, 0], rand(), 0);
+    if (i % 16 === 0) surfSamples.push(p);
+    if (i % 45 === 0 && t > 0.25) {
+      const d = fr.dir(norm([Math.cos(th) * 0.3, Math.sin(th) * 0.3, 1])).map(x => x * L * 0.045);
+      const s = rand(); put(HAIR, p, C.amber, d, s, 0); put(HAIR, p, C.gold, d, s, 1);
+    }
+  }
+  const nRay = 32;
+  for (let ring = 0; ring < 2; ring++) {
+    for (let i = 0; i < nRay; i++) {
+      const az = (i + ring * 0.5) * TAU / nRay + rnd(-0.04, 0.04);
+      addPetal(fr, {
+        L: L * (ring ? 0.68 : 0.74) * rnd(0.92, 1.08), W: L * rnd(0.11, 0.14), az, r0: 0.45,
+        phi0: ring ? 1.28 : 1.42, a1: rnd(0.25, 0.55), a2: rnd(0.1, 0.5), tw: rnd(-0.35, 0.35),
+        bend: rnd(-0.08, 0.08), k: 0.2, ruf: 0.08, fr: 14, ph: rnd(0, TAU),
+      }, rayCol, 2400, 110, { hBase: C.gold, hTip: C.lemon });
+    }
+  }
+}
+const root = [0.05, -2.5, -0.35];
+const heads = [
+  { c: [-0.25, 0.65, 0.25], a: [-0.15, 0.12, 0.98], L: 1.28 },
+  { c: [0.68, -0.15, 0.10], a: [0.42, 0.05, 0.90], L: 0.96 },
+];
+for (const h of heads) addStem(h.c, [h.c[0] * 0.35, h.c[1] - 0.85, -0.25], root, 0.042, 4500);
+addLeaf([0.02, -0.55, -0.22], [-0.55, 0.55, 0.55], 3.1, 1.05, 0.34, 7000);
+addLeaf([0.15, -1.15, -0.26], [0.55, 0.5, 0.5], 0.1, 0.98, 0.32, 6500);
+addLeaf([-0.05, -1.65, -0.3], [-0.45, 0.4, 0.6], 2.8, 0.88, 0.28, 5500);
+for (const h of heads) addSunflower(h.c, h.a, h.L);
+buildConnections(5500);
+startWebGL();
+</script>
+</body>
+</html>

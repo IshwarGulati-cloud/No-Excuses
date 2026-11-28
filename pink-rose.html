@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pink Rose Point-Lines</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<script src="engine.js"></script>
+<script src="rose.js"></script>
+<script>
+buildRoseScene({
+  base: [0.78, 0.20, 0.42],
+  mid: [0.96, 0.56, 0.72],
+  edge: [1.00, 0.86, 0.92],
+  back: [0.80, 0.44, 0.58],
+});
+</script>
+</body>
+</html>
